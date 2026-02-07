@@ -4,15 +4,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Memory Game</title>
+    <!-- Theme initializer: apply persisted or system theme before first paint -->
+    <script>
+        (function(){
+            try {
+                var key = 'memoryGameTheme';
+                var saved = localStorage.getItem(key);
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved || (prefersDark ? 'dark' : 'light');
+                if (theme === 'dark') document.documentElement.classList.add('theme-dark');
+            } catch (e) {
+                /* ignore if access to localStorage is blocked */
+            }
+        })();
+    </script>
     <style>
         /* Reset default styles and set up CSS custom properties for theming */
         :root {
             --primary-color: #2196f3;
             --background-color: #f5f5f5;
+            --surface-color: #ffffff;
             --card-back: #1976d2;
             --card-front: #ffffff;
             --text-color: #333333;
+            --muted-text: #666666;
             --success-color: #4caf50;
+            --focus-color: #0d47a1;
+        }
+
+        /* Dark theme overrides */
+        .theme-dark {
+            --primary-color: #90caf9;
+            --background-color: #121212;
+            --surface-color: #1e1e1e;
+            --card-back: #263238;
+            --card-front: #1f2933;
+            --text-color: #e6eef6;
+            --muted-text: #b5c6d9;
+            --success-color: #66bb6a;
+            --focus-color: #90caf9;
         }
 
         * {
@@ -29,6 +59,31 @@
             line-height: 1.6;
             padding: 20px;
             min-height: 100vh;
+        }
+
+        /* Theme toggle button styles */
+        .theme-toggle {
+            padding: 0.4rem 0.6rem;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-color);
+            border: 1px solid rgba(0,0,0,0.08);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .theme-toggle[aria-pressed="true"] {
+            background: rgba(0,0,0,0.06);
+            border-color: rgba(0,0,0,0.12);
+        }
+
+        .theme-dark .theme-toggle {
+            border-color: rgba(255,255,255,0.08);
+        }
+
+        .theme-dark .theme-toggle[aria-pressed="true"] {
+            background: rgba(255,255,255,0.04);
         }
 
         /* Main container with max-width for larger screens */
@@ -54,10 +109,10 @@
             justify-content: space-around;
             flex-wrap: wrap;
             gap: 1rem;
-            background: white;
+            background: var(--surface-color);
             padding: 1rem;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
             margin-bottom: 2rem;
         }
 
@@ -68,6 +123,13 @@
         .stat-value {
             font-size: 1.25rem;
             font-weight: bold;
+        }
+
+        .header .controls-row {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
         }
 
         /* Grid size selector styles */
@@ -151,6 +213,7 @@
 
         .card-front {
             background: var(--card-front);
+            color: var(--text-color);
             transform: rotateY(180deg);
         }
 
@@ -234,6 +297,9 @@
                 <h2>Rating</h2>
                 <p class="stat-value rating" aria-live="polite">★★★</p>
             </div>
+            <div style="display:flex;align-items:center;">
+                <button class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Enable dark mode">🌙</button>
+            </div>
         </div>
 
         <!-- Grid size selector -->
@@ -277,6 +343,10 @@
             gameStarted: false
         };
 
+        // Theme constants
+        const THEME_KEY = 'memoryGameTheme';
+        const themeToggleButtonId = 'theme-toggle';
+
         // DOM Elements
         const elements = {
             grid: document.querySelector('.game-grid'),
@@ -286,7 +356,8 @@
             modal: document.querySelector('.modal'),
             finalStats: document.querySelector('.final-stats'),
             gridButtons: document.querySelectorAll('.grid-btn'),
-            scoresList: document.querySelector('.scores-list')
+            scoresList: document.querySelector('.scores-list'),
+            themeToggle: document.getElementById(themeToggleButtonId)
         };
 
         // Card symbols (emojis) for both grid sizes
@@ -303,6 +374,48 @@
                 [array[i], array[j]] = [array[j], array[i]];
             }
             return array;
+        }
+
+        // Theme utility functions
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                document.documentElement.classList.add('theme-dark');
+            } else {
+                document.documentElement.classList.remove('theme-dark');
+            }
+        }
+
+        function saveTheme(theme) {
+            try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('theme-dark');
+            const theme = isDark ? 'dark' : 'light';
+            saveTheme(theme);
+            if (elements.themeToggle) {
+                elements.themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                elements.themeToggle.setAttribute('aria-label', isDark ? 'Disable dark mode' : 'Enable dark mode');
+                elements.themeToggle.textContent = isDark ? '☀️' : '🌙';
+            }
+        }
+
+        function initThemeToggle() {
+            // Initialize button state
+            const saved = (function(){ try { return localStorage.getItem(THEME_KEY); } catch(e){ return null; } })();
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const initial = saved || (prefersDark ? 'dark' : 'light');
+            applyTheme(initial);
+            if (elements.themeToggle) {
+                const isDark = document.documentElement.classList.contains('theme-dark');
+                elements.themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                elements.themeToggle.setAttribute('aria-label', isDark ? 'Disable dark mode' : 'Enable dark mode');
+                elements.themeToggle.textContent = isDark ? '☀️' : '🌙';
+                elements.themeToggle.addEventListener('click', toggleTheme);
+                elements.themeToggle.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTheme(); }
+                });
+            }
         }
 
         // Create a single card element
@@ -498,7 +611,8 @@
             });
         });
 
-        // Initialize game
+        // Initialize theme toggle and game
+        initThemeToggle();
         updateScoresList();
         initializeGrid();
     </script>

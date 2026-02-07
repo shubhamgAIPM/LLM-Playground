@@ -12,6 +12,7 @@ A responsive and accessible Memory (Concentration) card game built with HTML, CS
 - Keyboard controls for accessibility
 - Responsive design for all devices
 - No external dependencies
+- Dark mode with system preference detection and persistent toggle
 
 ## How to Play
 
