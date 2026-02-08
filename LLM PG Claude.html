@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Fine-Tuning Learning Playground</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            font-family: 'Courier New', monospace;
+            min-height: 100px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .preset-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .preset-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .preset-option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .preset-option input[type="radio"] {
+            width: auto;
+        }
+
+        .preset-option.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .slider-container {
+            margin-bottom: 20px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .slider-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .slider-value {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-description {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .output-box {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .output-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .educational-footer {
+            background: #f8f9fa;
+            padding: 30px;
+            border-top: 3px solid #667eea;
+        }
+
+        .educational-footer h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .concept {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .concept h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .concept p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .warning-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 LLM Fine-Tuning Learning Playground</h1>
+            <p>Learn how inference controls work vs. real fine-tuning</p>
+        </div>
+
+        <div class="content">
+            <!-- Section 1: API Key Setup -->
+            <div class="section">
+                <div class="section-title">🔐 API Key Setup</div>
+                <div class="input-group">
+                    <label for="apiKey">Google Gemini API Key:</label>
+                    <input type="password" id="apiKey" placeholder="Enter your Gemini API key">
+                    <div class="warning-box" style="margin-top: 10px;">
+                        <strong>⚠️ Keep your API key private!</strong>
+                        This key gives access to your account. Never share it publicly. Get a free key at: <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a>
+                    </div>
+                </div>
+                <button id="validateBtn" onclick="validateApiKey()">Validate API Key</button>
+                <div id="validationStatus" class="status"></div>
+            </div>
+
+            <!-- Section 2: Model Selection -->
+            <div class="section">
+                <div class="section-title">🧠 Model Selection</div>
+                <div class="input-group">
+                    <label for="modelSelect">Choose a Model:</label>
+                    <select id="modelSelect" disabled>
+                        <option>Validate API key first...</option>
+                    </select>
+                    <div id="modelInfo" class="status"></div>
+                </div>
+            </div>
+
+            <!-- Section 3: Response Style Presets -->
+            <div class="section">
+                <div class="section-title">🎭 Response Style Presets</div>
+                <div class="preset-group">
+                    <label class="preset-option selected">
+                        <input type="radio" name="preset" value="innovative" checked onchange="applyPreset(this.value)">
+                        <span>💡 Innovative Thinker</span>
+                    </label>
+                    <label class="preset-option">
+                        <input type="radio" name="preset" value="factual" onchange="applyPreset(this.value)">
+                        <span>📊 Factual & Precise</span>
+                    </label>
+                    <label class="preset-option">
+                        <input type="radio" name="preset" value="funny" onchange="applyPreset(this.value)">
+                        <span>😄 Funny Kid (8-10 yo)</span>
+                    </label>
+                    <label class="preset-option">
+                        <input type="radio" name="preset" value="pm" onchange="applyPreset(this.value)">
+                        <span>💼 Product Manager</span>
+                    </label>
+                    <label class="preset-option">
+                        <input type="radio" name="preset" value="facts" onchange="applyPreset(this.value)">
+                        <span>🎯 No-Nonsense Facts</span>
+                    </label>
+                    <label class="preset-option">
+                        <input type="radio" name="preset" value="custom" onchange="applyPreset(this.value)">
+                        <span>✏️ Custom</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 4: Hyperparameter Controls -->
+            <div class="section">
+                <div class="section-title">🎛️ Model Controls (Inference Tuning)</div>
+                
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span class="slider-label">Temperature</span>
+                        <span class="slider-value" id="tempValue">0.7</span>
+                    </div>
+                    <input type="range" id="temperature" min="0" max="1.5" step="0.1" value="0.7" oninput="updateSlider('temperature', 'tempValue')">
+                    <div class="slider-description">Controls creativity and randomness. Lower = more focused and deterministic. Higher = more creative and varied.</div>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span class="slider-label">Top-P (Nucleus Sampling)</span>
+                        <span class="slider-value" id="toppValue">0.9</span>
+                    </div>
+                    <input type="range" id="topp" min="0" max="1" step="0.05" value="0.9" oninput="updateSlider('topp', 'toppValue')">
+                    <div class="slider-description">Controls diversity by considering only the top probable words. Lower = more focused vocabulary.</div>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span class="slider-label">Top-K</span>
+                        <span class="slider-value" id="topkValue">40</span>
+                    </div>
+                    <input type="range" id="topk" min="1" max="100" step="1" value="40" oninput="updateSlider('topk', 'topkValue')">
+                    <div class="slider-description">Limits selection to the K most likely next words. Lower = more predictable output.</div>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span class="slider-label">Max Output Tokens</span>
+                        <span class="slider-value" id="tokensValue">512</span>
+                    </div>
+                    <input type="range" id="maxTokens" min="50" max="2048" step="50" value="512" oninput="updateSlider('maxTokens', 'tokensValue')">
+                    <div class="slider-description">Maximum length of the response. Higher = longer responses allowed.</div>
+                </div>
+            </div>
+
+            <!-- Section 5: Instruction & Prompt -->
+            <div class="section">
+                <div class="section-title">🧠 Instruction & Prompt</div>
+                <div class="input-group">
+                    <label for="systemPrompt">System / Instruction Prompt (behavior steering):</label>
+                    <textarea id="systemPrompt" rows="4"></textarea>
+                </div>
+                <div class="input-group">
+                    <label for="userPrompt">User Prompt (your question):</label>
+                    <textarea id="userPrompt" rows="3" placeholder="What is artificial intelligence?"></textarea>
+                </div>
+                <button id="runBtn" onclick="runPrompt()" disabled>Run Prompt</button>
+            </div>
+
+            <!-- Section 6: Output & Feedback -->
+            <div class="section">
+                <div class="section-title">📤 Model Output</div>
+                <div id="outputMeta" class="output-meta" style="display: none;">
+                    <span id="modelUsed"></span>
+                    <span id="latency"></span>
+                </div>
+                <div id="output" class="output-box">Your response will appear here...</div>
+            </div>
+        </div>
+
+        <!-- Section 7: Educational Footer -->
+        <div class="educational-footer">
+            <h2>📘 Understanding Fine-Tuning (Simple Explanation)</h2>
+
+            <div class="concept">
+                <h3>What is Temperature?</h3>
+                <p>Think of temperature like a creativity dial. At 0, the model always picks the most likely next word - it's very predictable and safe. At 1.5, it's willing to take creative risks and might surprise you with unusual word choices. It's like the difference between a careful student who always gives the "correct" answer vs. a creative writer who takes interesting risks.</p>
+            </div>
+
+            <div class="concept">
+                <h3>What are Top-P and Top-K?</h3>
+                <p><strong>Top-K</strong> is like saying "only consider your top K favorite words when choosing what to say next." If K=10, the model can only pick from its 10 most confident choices.</p>
+                <p><strong>Top-P</strong> (nucleus sampling) is smarter - it says "consider words until you've covered P% of probability." If P=0.9, it includes enough top words to reach 90% confidence. This adapts better to different situations.</p>
+            </div>
+
+            <div class="concept">
+                <h3>Why This Playground is NOT Real Fine-Tuning</h3>
+                <p>What you're doing here is called <strong>inference tuning</strong> - you're controlling HOW the model generates responses, but you're not changing the model itself. It's like adjusting the settings on a camera without changing the lens.</p>
+                <p>Real fine-tuning actually modifies the model's internal weights through additional training. It's like teaching the camera to see differently, not just adjusting its settings.</p>
+            </div>
+
+            <div class="concept">
+                <h3>Three Different Approaches</h3>
+                <p><strong>1. Prompt Engineering:</strong> Writing clever instructions to guide the model. Like giving very specific directions to someone. (What you're doing with the System Prompt field)</p>
+                <p><strong>2. Inference Tuning:</strong> Adjusting parameters like temperature and top-p to control output style. Like adjusting a microphone's volume and tone. (What the sliders do)</p>
+                <p><strong>3. Fine-Tuning:</strong> Actually retraining the model on new data to teach it new behaviors permanently. Like teaching someone a new skill through practice. (NOT what this playground does - requires training infrastructure)</p>
+            </div>
+
+            <div class="concept">
+                <h3>What Are API Keys and Why Protect Them?</h3>
+                <p>An API key is like a password that lets you use a service. In this case, it lets you send requests to Google's AI models. Think of it like your house key - anyone with your key can use your resources (and potentially run up costs or access your data).</p>
+                <p><strong>Best practices:</strong></p>
+                <ul style="margin-left: 20px; margin-top: 10px; line-height: 1.8;">
+                    <li>Never share your API key publicly</li>
+                    <li>Don't commit it to GitHub or other version control</li>
+                    <li>Set up usage limits in your API dashboard</li>
+                    <li>Rotate keys regularly</li>
+                    <li>Use this playground only on your own computer, not on shared/public computers</li>
+                </ul>
+            </div>
+
+            <div class="concept">
+                <h3>The Bottom Line</h3>
+                <p>This playground demonstrates that you can get "fine-tuning-like behavior" - making an AI act in specific ways - WITHOUT actually fine-tuning. You're using a combination of clever prompts (telling it how to behave) and inference parameters (controlling how creative or focused it is).</p>
+                <p>Real fine-tuning would involve training the model on examples of the behavior you want, which would change the model's weights permanently. That's more powerful but also more expensive and time-consuming.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let state = {
+            apiKey: '',
+            isValidated: false,
+            availableModels: [],
+            selectedModel: '',
+            fallbackModels: ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-pro']
+        };
+
+        // Presets configuration
+        const presets = {
+            innovative: {
+                temperature: 1.2,
+                topP: 0.95,
+                topK: 80,
+                maxTokens: 1024,
+                systemPrompt: "You are an innovative thinker who loves exploring creative solutions. Think outside the box, suggest unconventional approaches, and don't be afraid to challenge assumptions. Use analogies and metaphors to explain complex ideas."
+            },
+            factual: {
+                temperature: 0.2,
+                topP: 0.8,
+                topK: 20,
+                maxTokens: 512,
+                systemPrompt: "You are a precise, factual assistant. Provide accurate information with sources when possible. Avoid speculation. Be concise and stick to verifiable facts. Use clear, direct language without embellishment."
+            },
+            funny: {
+                temperature: 1.3,
+                topP: 0.9,
+                topK: 60,
+                maxTokens: 768,
+                systemPrompt: "You are a funny, enthusiastic 8-10 year old kid who loves to learn and share cool facts! Use simple words, lots of exclamation points, and make learning fun! Add silly jokes and comparisons to things kids love like video games, toys, and animals!"
+            },
+            pm: {
+                temperature: 0.7,
+                topP: 0.9,
+                topK: 40,
+                maxTokens: 1024,
+                systemPrompt: "You are an experienced product manager. Think strategically about user needs, business value, and technical feasibility. Structure your responses with clear priorities, actionable insights, and consider trade-offs. Use frameworks like RICE or ICE when relevant."
+            },
+            facts: {
+                temperature: 0.1,
+                topP: 0.7,
+                topK: 10,
+                maxTokens: 384,
+                systemPrompt: "You are a no-nonsense fact-teller. Give direct, brief answers. No fluff, no pleasantries. Just the essential information. One to three sentences maximum unless absolutely necessary. Get to the point immediately."
+            },
+            custom: {
+                temperature: 0.7,
+                topP: 0.9,
+                topK: 40,
+                maxTokens: 512,
+                systemPrompt: "You are a helpful AI assistant. Customize my behavior by editing the system prompt and parameters!"
+            }
+        };
+
+        // Initialize with default preset
+        window.onload = function() {
+            applyPreset('innovative');
+            updateAllSliderDisplays();
+        };
+
+        // Update slider display
+        function updateSlider(sliderId, displayId) {
+            const slider = document.getElementById(sliderId);
+            const display = document.getElementById(displayId);
+            display.textContent = slider.value;
+        }
+
+        function updateAllSliderDisplays() {
+            updateSlider('temperature', 'tempValue');
+            updateSlider('topp', 'toppValue');
+            updateSlider('topk', 'topkValue');
+            updateSlider('maxTokens', 'tokensValue');
+        }
+
+        // Apply preset
+        function applyPreset(presetName) {
+            const preset = presets[presetName];
+            if (!preset) return;
+
+            // Update sliders
+            document.getElementById('temperature').value = preset.temperature;
+            document.getElementById('topp').value = preset.topP;
+            document.getElementById('topk').value = preset.topK;
+            document.getElementById('maxTokens').value = preset.maxTokens;
+            
+            // Update displays
+            updateAllSliderDisplays();
+            
+            // Update system prompt
+            document.getElementById('systemPrompt').value = preset.systemPrompt;
+
+            // Update visual selection
+            document.querySelectorAll('.preset-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.target.closest('.preset-option').classList.add('selected');
+        }
+
+        // Validate API Key
+        async function validateApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const statusDiv = document.getElementById('validationStatus');
+            const validateBtn = document.getElementById('validateBtn');
+
+            if (!apiKey) {
+                showStatus(statusDiv, 'error', 'Please enter an API key');
+                return;
+            }
+
+            validateBtn.disabled = true;
+            validateBtn.textContent = 'Validating...';
+            showStatus(statusDiv, 'info', 'Checking API key...');
+
+            try {
+                // Try to list models
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+                
+                if (!response.ok) {
+                    throw new Error(`API returned ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                if (!data.models || data.models.length === 0) {
+                    throw new Error('No models found');
+                }
+
+                // Filter to generative models
+                const generativeModels = data.models.filter(m => 
+                    m.supportedGenerationMethods && 
+                    m.supportedGenerationMethods.includes('generateContent')
+                );
+
+                if (generativeModels.length === 0) {
+                    throw new Error('No text generation models available');
+                }
+
+                // Success
+                state.apiKey = apiKey;
+                state.isValidated = true;
+                state.availableModels = generativeModels;
+
+                populateModelDropdown(generativeModels);
+                showStatus(statusDiv, 'success', `✓ API Key Valid! Found ${generativeModels.length} models.`);
+                
+                document.getElementById('runBtn').disabled = false;
+                validateBtn.textContent = 'API Key Validated ✓';
+
+            } catch (error) {
+                state.isValidated = false;
+                showStatus(statusDiv, 'error', `Validation failed: ${error.message}. Please check your API key and try again. Make sure you have API access enabled at Google AI Studio.`);
+                validateBtn.disabled = false;
+                validateBtn.textContent = 'Validate API Key';
+            }
+        }
+
+        // Populate model dropdown
+        function populateModelDropdown(models) {
+            const select = document.getElementById('modelSelect');
+            select.innerHTML = '';
+            select.disabled = false;
+
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model.name;
+                option.textContent = model.displayName || model.name;
+                select.appendChild(option);
+            });
+
+            state.selectedModel = models[0].name;
+            showStatus(document.getElementById('modelInfo'), 'info', 
+                `Selected: ${models[0].displayName || models[0].name}`);
+        }
+
+        // Run prompt
+        async function runPrompt() {
+            if (!state.isValidated) {
+                alert('Please validate your API key first');
+                return;
+            }
+
+            const userPrompt = document.getElementById('userPrompt').value.trim();
+            if (!userPrompt) {
+                alert('Please enter a user prompt');
+                return;
+            }
+
+            const systemPrompt = document.getElementById('systemPrompt').value.trim();
+            const temperature = parseFloat(document.getElementById('temperature').value);
+            const topP = parseFloat(document.getElementById('topp').value);
+            const topK = parseInt(document.getElementById('topk').value);
+            const maxTokens = parseInt(document.getElementById('maxTokens').value);
+
+            const runBtn = document.getElementById('runBtn');
+            const outputDiv = document.getElementById('output');
+            const outputMeta = document.getElementById('outputMeta');
+
+            runBtn.disabled = true;
+            runBtn.textContent = 'Generating...';
+            outputDiv.textContent = 'Generating response...';
+            outputMeta.style.display = 'none';
+
+            const startTime = Date.now();
+            let modelUsed = document.getElementById('modelSelect').value || state.selectedModel;
+            let attemptedModels = [modelUsed];
+
+            try {
+                let response = await generateContent(modelUsed, systemPrompt, userPrompt, temperature, topP, topK, maxTokens);
+                
+                // If first attempt failed, try fallbacks
+                if (!response.success && state.fallbackModels.length > 0) {
+                    for (let fallbackModel of state.fallbackModels) {
+                        if (!attemptedModels.includes(fallbackModel)) {
+                            attemptedModels.push(fallbackModel);
+                            response = await generateContent(fallbackModel, systemPrompt, userPrompt, temperature, topP, topK, maxTokens);
+                            if (response.success) {
+                                modelUsed = fallbackModel;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                const endTime = Date.now();
+                const latency = ((endTime - startTime) / 1000).toFixed(2);
+
+                if (response.success) {
+                    outputDiv.textContent = response.text;
+                    outputMeta.style.display = 'flex';
+                    document.getElementById('modelUsed').textContent = `Model: ${modelUsed.split('/').pop()}`;
+                    document.getElementById('latency').textContent = `Latency: ${latency}s`;
+
+                    if (attemptedModels.length > 1) {
+                        outputDiv.textContent += `\n\n[Note: Initial model failed, used fallback model: ${modelUsed.split('/').pop()}]`;
+                    }
+                } else {
+                    throw new Error(response.error);
+                }
+
+            } catch (error) {
+                outputDiv.textContent = `❌ Error: ${error.message}\n\n` +
+                    `What to try:\n` +
+                    `• Check if your API key has sufficient quota\n` +
+                    `• Try a different model from the dropdown\n` +
+                    `• Reduce max output tokens\n` +
+                    `• Check your internet connection\n` +
+                    `• Verify API access at Google AI Studio\n\n` +
+                    `Attempted models: ${attemptedModels.join(', ')}`;
+                outputMeta.style.display = 'none';
+            }
+
+            runBtn.disabled = false;
+            runBtn.textContent = 'Run Prompt';
+        }
+
+        // Generate content API call
+        async function generateContent(model, systemPrompt, userPrompt, temperature, topP, topK, maxTokens) {
+            try {
+                const modelPath = model.includes('/') ? model : `models/${model}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${state.apiKey}`;
+
+                const contents = [];
+                
+                if (systemPrompt) {
+                    contents.push({
+                        role: 'user',
+                        parts: [{ text: `[System Instructions: ${systemPrompt}]\n\n${userPrompt}` }]
+                    });
+                } else {
+                    contents.push({
+                        role: 'user',
+                        parts: [{ text: userPrompt }]
+                    });
+                }
+
+                const requestBody = {
+                    contents: contents,
+                    generationConfig: {
+                        temperature: temperature,
+                        topP: topP,
+                        topK: topK,
+                        maxOutputTokens: maxTokens
+                    }
+                };
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error?.message || `HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (!data.candidates || data.candidates.length === 0) {
+                    throw new Error('No response generated. Try adjusting parameters or prompt.');
+                }
+
+                const text = data.candidates[0].content.parts[0].text;
+                return { success: true, text: text };
+
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        // Show status helper
+        function showStatus(element, type, message) {
+            element.className = `status ${type}`;
+            element.textContent = message;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
